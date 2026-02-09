@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crop Dropdown Test</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" rel="stylesheet">
+    <script src="../assets/js/state_district_crops_dropdown.js"></script>
+</head>
+<body>
+    <div class="container mt-5">
+        <h1>Crop Dropdown Test</h1>
+        
+        <form>
+            <div class="form-group">
+                <label>District:</label>
+                <select id="district" class="form-control">
+                    <option value="">Select a district</option>
+                    <option value="BAGALKOT">Bagalkot</option>
+                    <option value="BANGALORE_RURAL">Bangalore Rural</option>
+                    <option value="BELGAUM">Belgaum</option>
+                    <option value="BELLARY">Bellary</option>
+                    <option value="BENGALURU_URBAN">Bengaluru Urban</option>
+                    <option value="BIDAR">Bidar</option>
+                    <option value="BIJAPUR">Bijapur</option>
+                    <option value="CHAMARAJANAGAR">Chamarajanagar</option>
+                    <option value="CHIKBALLAPUR">Chikballapur</option>
+                    <option value="CHIKMAGALUR">Chikmagalur</option>
+                    <option value="CHITRADURGA">Chitradurga</option>
+                    <option value="DAKSHIN_KANNAD">Dakshin Kannad</option>
+                    <option value="DAVANGERE">Davangere</option>
+                    <option value="DHARWAD">Dharwad</option>
+                    <option value="GADAG">Gadag</option>
+                    <option value="GULBARGA">Gulbarga</option>
+                    <option value="HAVERI">Haveri</option>
+                    <option value="HASSAN">Hassan</option>
+                    <option value="KODAGU">Kodagu</option>
+                    <option value="KOLAR">Kolar</option>
+                    <option value="KOPPAL">Koppal</option>
+                    <option value="MANDYA">Mandya</option>
+                    <option value="MYSORE">Mysore</option>
+                    <option value="RAMANAGARA">Ramanagara</option>
+                    <option value="RAICHUR">Raichur</option>
+                    <option value="SHIMOGA">Shimoga</option>
+                    <option value="TUMKUR">Tumkur</option>
+                    <option value="UDUPI">Udupi</option>
+                    <option value="UTTAR_KANNAD">Uttar Kannad</option>
+                    <option value="YADGIR">Yadgir</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Season:</label>
+                <select id="season" class="form-control">
+                    <option value="">Select Season</option>
+                    <option value="Kharif">Kharif</option>
+                    <option value="Rabi">Rabi</option>
+                    <option value="Summer">Summer</option>
+                    <option value="WholeYear">Whole Year</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Crop:</label>
+                <select id="crop" class="form-control">
+                    <option value="">Select crop</option>
+                </select>
+            </div>
+        </form>
+
+        <div id="debug" class="alert alert-info mt-4"></div>
+    </div>
+
+    <script>
+        setTimeout(function() {
+            console.log('Test: Initializing...');
+            
+            const districtSelect = document.getElementById('district');
+            const seasonSelect = document.getElementById('season');
+            const cropSelect = document.getElementById('crop');
+            const debugDiv = document.getElementById('debug');
+            
+            let debugMsg = '<h4>Status:</h4><ul>';
+            debugMsg += '<li>District select: ' + (districtSelect ? '✓ FOUND' : '✗ NOT FOUND') + '</li>';
+            debugMsg += '<li>Season select: ' + (seasonSelect ? '✓ FOUND' : '✗ NOT FOUND') + '</li>';
+            debugMsg += '<li>Crop select: ' + (cropSelect ? '✓ FOUND' : '✗ NOT FOUND') + '</li>';
+            debugMsg += '<li>cropOptions loaded: ' + (typeof cropOptions !== 'undefined' ? '✓ YES' : '✗ NO') + '</li>';
+            
+            if (typeof cropOptions !== 'undefined') {
+                debugMsg += '<li>BAGALKOT data: ' + (cropOptions.BAGALKOT ? '✓ EXISTS' : '✗ MISSING') + '</li>';
+                if (cropOptions.BAGALKOT) {
+                    debugMsg += '<li>BAGALKOT.Kharif crops: ' + (cropOptions.BAGALKOT.Kharif ? cropOptions.BAGALKOT.Kharif.length + ' crops' : '✗ MISSING') + '</li>';
+                }
+            }
+            
+            debugMsg += '</ul>';
+            debugDiv.innerHTML = debugMsg;
+            
+            function updateCrops() {
+                const district = districtSelect.value;
+                const season = seasonSelect.value;
+                
+                cropSelect.innerHTML = '<option value="">Select crop</option>';
+                
+                if (district && season && cropOptions[district] && cropOptions[district][season]) {
+                    cropOptions[district][season].forEach(function(crop) {
+                        const option = document.createElement('option');
+                        option.value = crop;
+                        option.textContent = crop;
+                        cropSelect.appendChild(option);
+                    });
+                }
+            }
+            
+            districtSelect.addEventListener('change', updateCrops);
+            seasonSelect.addEventListener('change', updateCrops);
+            
+            console.log('✓ Test initialization complete');
+            
+        }, 100);
+    </script>
+</body>
+</html>

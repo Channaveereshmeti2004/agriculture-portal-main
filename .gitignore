@@ -1,0 +1,15 @@
+/.idea/
+/vendor/
+/node_modules/
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
+composer.lock
+/.vscode/
+*.log
+*.sqlite
+phpunit.result.cache
+/.cache/
+/.phpunit.result.cache

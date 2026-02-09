@@ -1,0 +1,169 @@
+% !TEX program = pdflatex
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{listings}
+
+\title{Agriculture Portal: A Web-Based System with Integrated Machine Learning for Crop Yield and Advisory Services}
+\author{Project: AGRICULTURE-PORTAL-MAIN \\\small{Repository: local workspace}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper presents the design, implementation, and evaluation plan for the AGRICULTURE-PORTAL-MAIN project — a PHP-based web portal that integrates user-facing modules for customers and farmers with backend machine learning (ML) components for crop yield prediction, crop recommendation, fertilizer recommendation, rainfall forecasting, and more. We describe the system architecture, dataset sources and preprocessing, ML models used (example: Random Forest for yield prediction), and experimental methodology for assessing model performance. The document also includes reproducible steps to run the ML modules and recommendations for further data expansion and evaluation to improve predictive accuracy.
+\end{abstract}
+
+\section{Introduction}
+Agriculture remains a critical sector where timely advisory services and predictive analytics can substantially improve yields and economic outcomes. The AGRICULTURE-PORTAL-MAIN project provides a web interface (built with PHP) for different stakeholders (farmers, customers, and administrators) and integrates multiple ML models to provide recommendations and forecasts.
+
+This paper documents the repository structure, datasets, preprocessing steps, modeling approaches, and a reproducible evaluation plan intended to support future research and improvements.
+
+\section{Repository Overview}
+The project is structured as a PHP web application with separate modules for administrators, farmers, and customers. Key folders and files include:
+\begin{itemize}
+  \item `admin/`, `customer/`, `farmer/`: Frontend and backend PHP pages for each user role.
+  \item `farmer/ML/`: Machine learning modules. Subfolders include `crop_prediction/`, `crop_recommendation/`, `fertilizer_recommendation/`, `rainfall_prediction/`, and `yield_prediction/`.
+  \item `db/`: SQL dumps (example: `agriculture_portal.sql`).
+  \item `assets/`: Static resources (CSS, JavaScript, images).
+  \item `smtp/`, `vendor/`: Mail and third-party libraries.
+\end{itemize}
+
+Refer to the repository root for additional PHP endpoints such as `index.php`, `contact.php`, and `sql.php` which support the web portal operations.
+
+\section{Datasets}
+Local datasets included in the project (used by ML modules):
+\begin{itemize}
+  \item `farmer/ML/yield_prediction/crop_production_karnataka.csv` — district-level production data for Karnataka (used by `yield_prediction.py`).
+  \item `farmer/ML/yield_prediction/yield_df.csv` — a larger global dataset sample with features like `hg/ha_yield`, `average_rain_fall_mm_per_year`, `pesticides_tonnes`, and `avg_temp`.
+\end{itemize}
+
+To improve model generalization and performance we recommend augmenting these with public data sources such as FAO (FAOSTAT), Kaggle crop-yield datasets, Indian Government agricultural statistics, and meteorological data (e.g., OpenWeatherMap or ERA5 reanalysis).
+
+\section{Data Preprocessing}
+Preprocessing steps employed in existing scripts and recommended additions:
+\begin{itemize}
+  \item Parsing and cleaning CSV files (handling missing values, consistent column names).
+  \item Categorical encoding: the `yield_prediction.py` script uses `sklearn.preprocessing.OneHotEncoder` to encode categorical fields such as `State_Name`, `District_Name`, `Season`, and `Crop`.
+  \item Numerical casting for production/area/meteorological columns and unit normalization where necessary.
+  \item Feature engineering suggestions: calculate yield per hectare (`Production / Area`), lagged weather features, seasonal aggregates, and soil-type indicators.
+\end{itemize}
+
+\section{Machine Learning Modules}
+Below we summarize the yield prediction module implemented in the repository and recommended modeling practices for other modules.
+
+\subsection{Yield Prediction (example)}
+The file `farmer/ML/yield_prediction/yield_prediction.py` shows an end-to-end example:
+\begin{itemize}
+  \item It loads `crop_production_karnataka.csv`, drops the `Crop_Year` column, and separates features and target (`Production`).
+  \item Categorical columns are one-hot encoded with `OneHotEncoder(handle_unknown='ignore')` and combined with numeric features.
+  \item A `RandomForestRegressor` (100 trees, `random_state=42`) is trained with an 80/20 train-test split (via `train_test_split`).
+  \item The script accepts command-line arguments for a single inference (state, district, season, crop, area) and prints a production prediction.
+\end{itemize}
+
+Key code snippet (paraphrased):
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# One-hot encode categorical columns: State_Name, District_Name, Season, Crop
+ohe = OneHotEncoder(handle_unknown='ignore')
+ohe.fit(X_train[categorical_cols])
+# Train RandomForestRegressor(n_estimators=100)
+model = RandomForestRegressor(n_estimators=100, random_state=42)
+model.fit(X_train_final, y_train)
+\end{lstlisting}
+
+\subsection{Other ML Modules}
+Other folders under `farmer/ML/` implement additional features:
+\begin{itemize}
+  \item `crop_prediction/` — predict suitable crops (likely classification/regression models).
+  \item `crop_recommendation/` — advisory recommendations based on farmer inputs.
+  \item `fertilizer_recommendation/` — rules or ML models to suggest fertilizer types/doses.
+  \item `rainfall_prediction/` — time-series or meteorological forecasting.
+\end{itemize}
+
+These modules can follow standard workflows: data ingestion, preprocessing, train/validation/test split, hyperparameter tuning, and deployment as CLI endpoints or API endpoints accessible from the PHP backend.
+
+\section{Evaluation and Experimental Plan}
+To evaluate yield and recommendation models we recommend the following:
+\begin{itemize}
+  \item Metrics for regression: Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), R-squared (R\^2).
+  \item Cross-validation: k-fold (e.g., k=5) or time-series CV for temporally correlated data.
+  \item Baselines: mean predictor, linear regression, and the current Random Forest.
+  \item Ablation: evaluate the effect of adding weather, soil, and economic features.
+  \item Hold-out: reserve recent years (e.g., last 2-5 years) as temporal holdout to simulate future forecasting.
+\end{itemize}
+
+\section{Reproducibility and How to Run}
+To reproduce and test the yield prediction module locally (from the project root):
+\begin{verbatim}
+# 1. Ensure Python environment and required packages are installed
+pip install -r farmer/ML/requirements.txt  # if provided, otherwise install scikit-learn,pandas,numpy
+
+# 2. Run the yield prediction script (example inputs):
+python farmer/ML/yield_prediction/yield_prediction.py "Karnataka" "BAGALKOT" "Kharif" "Rice" 197
+
+# 3. To merge/expand datasets use:
+python farmer/ML/yield_prediction/merge_datasets.py
+\end{verbatim}
+
+Notes:
+\begin{itemize}
+  \item The current `yield_prediction.py` expects CSV path `ML/yield_prediction/crop_production_karnataka.csv` relative to working directory. Adjust paths if running from the project root.
+  \item The model training occurs on script execution; for production, persist the trained model with `joblib`/`pickle` and expose an API endpoint for inference.
+\end{itemize}
+
+\section{Results (Available / Recommended Reporting)}
+The repository provides model code but does not include standardized evaluation outputs (train/test scores) in the ML folder. We recommend running the training script and reporting the following tables and figures in future revisions of this paper:
+\begin{itemize}
+  \item Table: dataset statistics (records, years, crops, missing values).
+  \item Table: baseline vs. Random Forest performance (MAE, RMSE, R\^2).
+  \item Figure: actual vs predicted scatter and residual plots.
+  \item Ablation results showing the benefit of adding rainfall and temperature features.
+\end{itemize}
+
+\section{Discussion}
+Strengths of the current codebase:
+\begin{itemize}
+  \item Clear separation of web and ML components in the repository.
+  \item Example ML scripts that implement standard preprocessing (one-hot encoding) and a robust tree-based model (Random Forest).
+\end{itemize}
+
+Key limitations and proposed improvements:
+\begin{itemize}
+  \item Data breadth: expand from district-level Karnataka CSV to multi-district, multi-year datasets (FAO, Kaggle, Government data).
+  \item Feature engineering: add soil, irrigation, fertilizer use, and time-lagged weather features.
+  \item Model persistence and API deployment to avoid retraining on each prediction.
+  \item Add unit tests and evaluation logging (e.g., use MLflow or simple CSV logs) for reproducibility.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+This paper documents the AGRICULTURE-PORTAL-MAIN project structure and provides a reproducible plan for evaluating and extending the system's ML capabilities. Future work should focus on collecting richer datasets, producing rigorous evaluations, persisting models, and integrating real-time weather APIs for operational predictions.
+
+\section*{Appendix A: Files of interest}
+Major files and folders referenced in this paper:
+\begin{itemize}
+  \item `farmer/ML/yield_prediction/yield_prediction.py`
+  \item `farmer/ML/yield_prediction/crop_production_karnataka.csv`
+  \item `farmer/ML/yield_prediction/yield_df.csv`
+  \item `farmer/ML/` (other ML modules)
+  \item `admin/`, `customer/`, `farmer/` (PHP frontend/backends)
+  \item `db/agriculture_portal.sql`
+\end{itemize}
+
+\section*{Acknowledgements}
+The authors thank the original project authors and the maintainers of the open datasets used to develop and validate these models.
+
+\section*{References}
+% Add references and URLs used to obtain datasets and libraries
+\begin{itemize}
+  \item FAO, FAOSTAT: \url{https://www.fao.org/faostat/en/}
+  \item Kaggle: Various crop yield datasets (see repository guide for links).
+  \item scikit-learn: Pedregosa et al., "scikit-learn: Machine Learning in Python", JMLR 2011.
+\end{itemize}
+
+\end{document}
